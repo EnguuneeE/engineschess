@@ -745,6 +745,18 @@ html, body {
   box-shadow: 0 0 14px rgba(168, 85, 247, 0.28);
 }
 
+.bot-card.eb2-card {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(234, 88, 12, 0.08));
+  border-color: rgba(245, 158, 11, 0.42);
+}
+.bot-card.eb2-card:hover {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(234, 88, 12, 0.14));
+}
+.bot-card.eb2-card.selected {
+  border-color: #f59e0b;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.32);
+}
+
 .bot-card.sf-card {
   background: linear-gradient(135deg, rgba(45, 212, 191, 0.14), rgba(16, 185, 129, 0.08));
   border-color: rgba(45, 212, 191, 0.35);

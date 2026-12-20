@@ -5,6 +5,7 @@ import readline from 'node:readline';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { ApexSMP } from './src/engine/apex_smp.js';
+import { EngineBot2SMP } from './src/engine/eb2_smp.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3456;
@@ -547,10 +548,17 @@ class StockfishBridge {
 
 const stockfish = new StockfishBridge();
 const apexEngine = new ApexSMP(8);
+const eb2Engine = new EngineBot2SMP(8);
 let apexQueue = Promise.resolve();
 function enqueueApex(fn) {
   const next = apexQueue.then(fn, fn);
   apexQueue = next.catch(() => {});
+  return next;
+}
+let eb2Queue = Promise.resolve();
+function enqueueEb2(fn) {
+  const next = eb2Queue.then(fn, fn);
+  eb2Queue = next.catch(() => {});
   return next;
 }
 
@@ -653,6 +661,35 @@ const server = http.createServer(async (req, res) => {
           fen: body.fen || null,
           uciMoves: Array.isArray(body.uciMoves) ? body.uciMoves : [],
           maxTimeMs: Math.max(25, Math.min(5000, Number(body.maxTimeMs) || 1400)),
+          useBook: body.useBook !== false,
+        })
+      );
+      sendJson(res, 200, result);
+    } catch (err) {
+      sendJson(res, 500, { error: err.message });
+    }
+    return;
+  }
+
+  // EngineBot2 8-Thread Lazy SMP Engine endpoints
+  if (urlPath === '/api/eb2/reset' && req.method === 'POST') {
+    try {
+      await enqueueEb2(() => eb2Engine.reset());
+      sendJson(res, 200, { ok: true, threads: eb2Engine.numThreads });
+    } catch (err) {
+      sendJson(res, 500, { error: err.message });
+    }
+    return;
+  }
+
+  if (urlPath === '/api/eb2/move' && req.method === 'POST') {
+    try {
+      const body = await readJsonBody(req);
+      const result = await enqueueEb2(() =>
+        eb2Engine.search({
+          fen: body.fen || null,
+          uciMoves: Array.isArray(body.uciMoves) ? body.uciMoves : [],
+          maxTimeMs: Math.max(25, Math.min(6000, Number(body.maxTimeMs) || 1600)),
           useBook: body.useBook !== false,
         })
       );

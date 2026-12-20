@@ -38,6 +38,8 @@ const browserSrcFiles = [
   'src/engine/search.js',
   'src/engine/apex_eval.js',
   'src/engine/apex_search.js',
+  'src/engine/eb2_eval.js',
+  'src/engine/eb2_search.js',
   'src/worker/engine.worker.js',
 ];
 

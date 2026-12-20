@@ -140,6 +140,21 @@ export const ENGINE_LEVELS = [
   },
   {
     id: 7,
+    name: 'EngineBot2',
+    title: 'Hyper-GM · Singular/ProbCut',
+    elo: 3150,
+    eloRange: '3050–3250',
+    badgeColor: '#f59e0b',
+    avatar: 'eb2',
+    isEb2: true,
+    config: {
+      maxDepth: 32,
+      maxTimeMs: 1800,
+      thinkDelayMs: 0,
+    },
+  },
+  {
+    id: 8,
     name: 'Stockfish 19',
     title: 'Grandmaster NNUE',
     elo: 3600,

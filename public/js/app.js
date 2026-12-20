@@ -421,11 +421,11 @@ class ChessApp {
     this.el.botList.innerHTML = '';
     for (const lvl of ENGINE_LEVELS) {
       const card = document.createElement('div');
-      const extraClass = lvl.isStockfish ? ' sf-card' : lvl.isApex ? ' boss-card' : '';
+      const extraClass = lvl.isStockfish ? ' sf-card' : lvl.isEb2 ? ' eb2-card' : lvl.isApex ? ' boss-card' : '';
       card.className = `bot-card${extraClass}${lvl.id === this.selectedLevelId ? ' selected' : ''}`;
       card.dataset.levelId = String(lvl.id);
 
-      const maxPips = 7;
+      const maxPips = 8;
       const pips = Array.from({ length: maxPips }, (_, i) =>
         `<span class="elo-pip" style="${i < lvl.id ? `background:${lvl.badgeColor}` : ''}"></span>`
       ).join('');
@@ -480,6 +480,7 @@ class ChessApp {
       badgeColor: lvl.badgeColor,
       title: lvl.title,
       isApex: Boolean(lvl.isApex),
+      isEb2: Boolean(lvl.isEb2),
     };
   }
 
@@ -564,6 +565,9 @@ class ChessApp {
     this.worker2.postMessage({ type: 'reset', requestId: ++this.requestCounter });
     if (this.hasLocalBackend && (this.activeBot.isApex || (this.matchMode === 'botvsbot' && this.opponentSpec.isApex))) {
       fetch('./api/apex/reset', { method: 'POST' }).catch(() => {});
+    }
+    if (this.hasLocalBackend && (this.activeBot.isEb2 || (this.matchMode === 'botvsbot' && this.opponentSpec.isEb2))) {
+      fetch('./api/eb2/reset', { method: 'POST' }).catch(() => {});
     }
 
     const isBvB = this.matchMode === 'botvsbot';
@@ -1580,12 +1584,55 @@ class ChessApp {
     }
   }
 
+  async _triggerEb2Move(session, isBattle = false, useWorker2 = false) {
+    if (!this.gameActive || session !== this.battleSessionId) return;
+    if (!this.hasLocalBackend) {
+      // On GitHub Pages static hosting, run EngineBot2 right inside the Web Worker!
+      this._triggerWorkerMove(7, useWorker2);
+      return;
+    }
+    this.botThinking = true;
+    const turnColor = this.board.turn;
+    this._setThinkingIndicators(turnColor);
+    const { moveMs, paceMs } = this._computeBotBudget(turnColor, 'apex');
+
+    try {
+      const uciMoves = this.moves.map((m) => m.uci);
+      const res = await fetch('./api/eb2/move', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          uciMoves,
+          maxTimeMs: this.timeBaseSec <= 0 ? 1700 : moveMs,
+          useBook: true,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.uci) throw new Error(data.error || 'EngineBot2 move failed');
+      if (session !== this.battleSessionId || !this.gameActive) return;
+
+      this.botThinking = false;
+      this._setThinkingIndicators(null);
+      const move = this.board.uciToMove(data.uci);
+      if (move) {
+        this._executeMove(move, false);
+        if (isBattle && this.gameActive && !this.battlePaused) {
+          setTimeout(() => this._stepBotBattle(session), paceMs);
+        }
+      }
+    } catch {
+      this.botThinking = false;
+      this._setThinkingIndicators(null);
+      this._triggerWorkerMove(7, useWorker2);
+    }
+  }
+
   _triggerWorkerMove(levelId, useWorker2 = false) {
     if (!this.gameActive) return;
     this.botThinking = true;
     const turnColor = this.board.turn;
     this._setThinkingIndicators(turnColor);
-    const kind = levelId === 6 ? 'apex' : 'worker';
+    const kind = (levelId === 6 || levelId === 7) ? 'apex' : 'worker';
     const { moveMs, noDelay } = this._computeBotBudget(turnColor, kind);
     const reqId = ++this.requestCounter;
     this.activeThinkReqId = reqId;
@@ -1648,6 +1695,10 @@ class ChessApp {
       this._triggerStockfishMove(this.battleSessionId, this.directSfElo, false);
       return;
     }
+    if (this.activeBot.isEb2) {
+      this._triggerEb2Move(this.battleSessionId, false, false);
+      return;
+    }
     if (this.activeBot.isApex) {
       this._triggerApexMove(this.battleSessionId, false, false);
       return;
@@ -1669,6 +1720,8 @@ class ChessApp {
     if (isBot1Turn) {
       if (this.activeBot.isStockfish) {
         this._triggerStockfishMove(session, this.directSfElo, true);
+      } else if (this.activeBot.isEb2) {
+        this._triggerEb2Move(session, true, false);
       } else if (this.activeBot.isApex) {
         this._triggerApexMove(session, true, false);
       } else {
@@ -1680,7 +1733,9 @@ class ChessApp {
     // Opponent turn (either another custom Bot or Stockfish 19)
     const opp = this.opponentSpec;
     if (opp.kind === 'bot') {
-      if (opp.isApex) {
+      if (opp.isEb2) {
+        this._triggerEb2Move(session, true, true);
+      } else if (opp.isApex) {
         this._triggerApexMove(session, true, true);
       } else {
         this._triggerWorkerMove(opp.level.id, true);

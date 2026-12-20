@@ -32,6 +32,7 @@ export const AVATAR_SVGS = {
   cpu4: `<img class="avatar-img" src="./assets/logos/level4.jpg" alt="CPU Level 4" draggable="false" />`,
   cpu5: `<img class="avatar-img" src="./assets/logos/level5.jpg" alt="CPU Level 5" draggable="false" />`,
   cpu6: `<img class="avatar-img" src="./assets/logos/level6.jpg" alt="Engine Bot" draggable="false" />`,
+  eb2: `<img class="avatar-img" src="./assets/logos/enginebot2.jpg" alt="EngineBot2" draggable="false" />`,
   stockfish: `<img class="avatar-img stockfish-logo" src="./assets/logos/stockfish.png" alt="Stockfish 19" draggable="false" />`,
   player: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
     <rect width="64" height="64" rx="10" fill="#242320"/>

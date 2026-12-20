@@ -1,13 +1,16 @@
 import { ChessBoard } from '../engine/chess.js';
 import { ChessEngine } from '../engine/search.js';
 import { ApexSearcher, SharedTT } from '../engine/apex_search.js';
+import { EngineBot2Searcher } from '../engine/eb2_search.js';
 import { getLevelById } from '../engine/levels.js';
 import { moveToUci } from '../engine/constants.js';
 
 const engine = new ChessEngine();
-// Browser-safe 16MB ArrayBuffer TT for Level 6 Engine Bot & client-side Game Review / Move Ratings (works 100% on GitHub Pages!)
+// Browser-safe 16MB ArrayBuffer TTs for Engine Bot, EngineBot2 & client-side Game Review (works 100% on GitHub Pages!)
 const apexTT = new SharedTT(new ArrayBuffer((1 << 19) * 16), 19);
 const apex = new ApexSearcher(apexTT, null, 0);
+const eb2TT = new SharedTT(new ArrayBuffer((1 << 19) * 16), 19);
+const eb2 = new EngineBot2Searcher(eb2TT, null, 0);
 
 function toWinPct(cp, mate) {
   if (mate !== null && mate !== undefined) {
@@ -210,6 +213,8 @@ self.onmessage = (e) => {
     engine.reset();
     apexTT.clear();
     apex.resetLocal();
+    eb2TT.clear();
+    eb2.resetLocal();
     self.postMessage({ type: 'reset_ok', requestId });
     return;
   }
@@ -226,7 +231,14 @@ self.onmessage = (e) => {
     const tStart = Date.now();
 
     let result;
-    if (level.isApex) {
+    if (level.isEb2) {
+      eb2TT.newSearch();
+      result = eb2.search(board, {
+        maxTimeMs: maxTimeMs || level.config.maxTimeMs || 1600,
+        maxDepth: 28,
+        useBook: true,
+      });
+    } else if (level.isApex) {
       apexTT.newSearch();
       result = apex.search(board, {
         maxTimeMs: maxTimeMs || level.config.maxTimeMs || 1400,
