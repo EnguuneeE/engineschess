@@ -1,0 +1,13 @@
+{
+  "name": "chess-com-engine",
+  "version": "1.0.0",
+  "description": "Custom 5-level ELO-calibrated chess engine with a Chess.com-inspired GUI",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/test_engine.js",
+    "build:pages": "node scripts/build_pages.js",
+    "uci": "node src/uci.js",
+    "fight": "node scripts/fight_stockfish.js"
+  }
+}

@@ -1,0 +1,7 @@
+# Local native binaries & build artifacts
+stockfish/
+stockfish-*.zip
+node_modules/
+match_vs_stockfish.pgn
+.DS_Store
+Thumbs.db
