@@ -45,7 +45,13 @@ for (const rel of browserSrcFiles) {
   copyRecursive(path.join(ROOT, rel), path.join(DOCS, rel));
 }
 
-// 3. Add .nojekyll so GitHub Pages serves ES modules & assets without Jekyll filtering
+// 3. Add .nojekyll in both docs/ and repo root, plus root index.html pointing into ./docs/
+// so GitHub Pages works whether Source is set to `/(root)` OR `/docs`!
 fs.writeFileSync(path.join(DOCS, '.nojekyll'), '', 'utf8');
+fs.writeFileSync(path.join(ROOT, '.nojekyll'), '', 'utf8');
+const rootHtml = fs
+  .readFileSync(path.join(DOCS, 'index.html'), 'utf8')
+  .replace('<head>', '<head>\n  <base href="./docs/" />');
+fs.writeFileSync(path.join(ROOT, 'index.html'), rootHtml, 'utf8');
 
-console.log(`GitHub Pages static bundle built cleanly in: ${DOCS}`);
+console.log(`GitHub Pages static bundle built cleanly in: ${DOCS} (and root index.html)`);

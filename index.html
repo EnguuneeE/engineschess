@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="./docs/" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Play Bots — 6-Level Chess Engine</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Center Chess.com Board Area -->
+    <main class="arena">
+      <div class="board-stage">
+        <!-- Vertical Evaluation Bar (shown automatically during Game Review) -->
+        <div class="review-eval-wrap hidden" id="reviewEvalWrap">
+          <div class="review-eval-bar" id="reviewEvalBar">
+            <div class="review-eval-white" id="reviewEvalWhite" style="height: 50%;"></div>
+            <span class="review-eval-score top" id="reviewEvalTop"></span>
+            <span class="review-eval-score bottom" id="reviewEvalBottom">0.0</span>
+          </div>
+        </div>
+
+        <div class="board-column">
+        <!-- Top Player / CPU Banner -->
+        <div class="player-strip" id="topPlayerStrip">
+          <div class="player-meta">
+            <div class="player-avatar" id="topAvatar"></div>
+            <div class="player-info">
+              <div class="player-name-row">
+                <span class="player-name" id="topName">CPU Level 3</span>
+                <span class="elo-pill" id="topElo">(1450)</span>
+                <span class="tier-pill" id="topTier">Intermediate</span>
+              </div>
+              <div class="captured-row" id="topCaptured"></div>
+            </div>
+          </div>
+          <div class="strip-right">
+            <div class="thinking-badge hidden" id="thinkingBadge">Thinking...</div>
+            <div class="clock-pill hidden" id="topClock">3:00</div>
+          </div>
+        </div>
+
+        <!-- Interactive Chessboard -->
+        <div class="board-frame" id="boardFrame">
+          <div class="board-grid" id="boardGrid" role="grid" aria-label="Chessboard"></div>
+          <svg class="arrow-layer" id="arrowLayer" viewBox="0 0 800 800" preserveAspectRatio="none"></svg>
+          <div class="promo-overlay hidden" id="promoOverlay">
+            <div class="promo-dialog" id="promoDialog"></div>
+          </div>
+        </div>
+
+        <!-- Bottom Player / CPU Banner -->
+        <div class="player-strip" id="bottomPlayerStrip">
+          <div class="player-meta">
+            <div class="player-avatar" id="bottomAvatar"></div>
+            <div class="player-info">
+              <div class="player-name-row">
+                <span class="player-name" id="bottomName">You</span>
+                <span class="elo-pill" id="bottomElo">(White)</span>
+                <span class="tier-pill hidden" id="bottomTier"></span>
+              </div>
+              <div class="captured-row" id="bottomCaptured"></div>
+            </div>
+          </div>
+          <div class="strip-right">
+            <div class="thinking-badge hidden" id="bottomThinkingBadge">Thinking...</div>
+            <div class="clock-pill hidden" id="bottomClock">3:00</div>
+          </div>
+        </div>
+      </div>
+      </div>
+    </main>
+
+    <!-- Right Sidebar: Only the 5 CPU Bots, Game & Game Review -->
+    <aside class="side-panel">
+      <div class="panel-tabs">
+        <button class="panel-tab active" id="tabBots" data-tab="bots">
+          Play Bots <span class="tab-badge">7</span>
+        </button>
+        <button class="panel-tab" id="tabGame" data-tab="game">
+          Game <span class="tab-badge" id="moveCountBadge">0</span>
+        </button>
+        <button class="panel-tab" id="tabReview" data-tab="review">
+          Review
+        </button>
+      </div>
+
+      <!-- TAB 1: 5 CPU Bot Levels -->
+      <section class="panel-body" id="viewBots">
+        <div class="section-label">Choose CPU Bot Level</div>
+        <div class="bot-list" id="botList"></div>
+
+        <div class="setup-controls">
+          <div class="mode-switch" id="modeSwitch">
+            <button class="mode-opt active" data-mode="human">You vs Bot</button>
+            <button class="mode-opt" data-mode="botvsbot">Bot vs Bot</button>
+          </div>
+
+          <div class="setup-row">
+            <span class="setup-label" id="colorLabel">I Play As</span>
+            <div class="color-picker" id="colorPicker">
+              <button class="color-opt active" data-color="white">
+                <span class="swatch white-swatch"></span> White
+              </button>
+              <button class="color-opt" data-color="random">
+                <span class="swatch random-swatch"></span> Random
+              </button>
+              <button class="color-opt" data-color="black">
+                <span class="swatch black-swatch"></span> Black
+              </button>
+            </div>
+          </div>
+
+          <div class="setup-row">
+            <span class="setup-label">Time Control</span>
+            <select id="timeControlSelect" class="chess-select">
+              <option value="0" selected>∞ Unlimited</option>
+              <optgroup label="⚡ UltraBullet">
+                <option value="15+0">⚡ 15 sec (UltraBullet)</option>
+                <option value="30+0">⚡ 30 sec (UltraBullet)</option>
+              </optgroup>
+              <optgroup label="🚀 Bullet">
+                <option value="60+0">🚀 1 min (Bullet)</option>
+                <option value="60+1">🚀 1 | 1 (Bullet)</option>
+                <option value="120+1">🚀 2 | 1 (Bullet)</option>
+              </optgroup>
+              <optgroup label="🔥 Blitz">
+                <option value="180+0">🔥 3 min (Blitz)</option>
+                <option value="180+2">🔥 3 | 2 (Blitz)</option>
+                <option value="300+0">🔥 5 min (Blitz)</option>
+                <option value="300+3">🔥 5 | 3 (Blitz)</option>
+              </optgroup>
+              <optgroup label="⏱ Rapid">
+                <option value="600+0">⏱ 10 min (Rapid)</option>
+                <option value="600+5">⏱ 10 | 5 (Rapid)</option>
+                <option value="900+10">⏱ 15 | 10 (Rapid)</option>
+                <option value="1800+0">⏱ 30 min (Rapid)</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div class="setup-row">
+            <span class="setup-label">Board</span>
+            <div class="color-picker" id="boardThemePicker">
+              <button class="color-opt active" data-board="green-plastic">Tournament</button>
+              <button class="color-opt" data-board="green">Classic</button>
+              <button class="color-opt" data-board="wood">Wood</button>
+              <button class="color-opt" data-board="marble">Marble</button>
+            </div>
+          </div>
+
+          <div class="setup-row hidden" id="sfDirectEloRow">
+            <span class="setup-label">Stockfish ELO</span>
+            <select id="sfDirectEloSelect" class="chess-select">
+              <option value="0" selected>Full Strength (~3600)</option>
+              <option value="2850">2850 ELO (Super-GM)</option>
+              <option value="2600">2600 ELO (GM)</option>
+              <option value="2400">2400 ELO (Master)</option>
+              <option value="2000">2000 ELO (Expert)</option>
+              <option value="1600">1600 ELO (Club)</option>
+              <option value="1350">1350 ELO (Casual)</option>
+            </select>
+          </div>
+
+          <div class="setup-row hidden" id="opponentRow">
+            <span class="setup-label">Opponent</span>
+            <select id="opponentSelect" class="chess-select">
+              <optgroup label="Stockfish 19">
+                <option value="sf:0">Stockfish 19 (~3600)</option>
+                <option value="sf:2850">Stockfish 19 (2850 ELO)</option>
+                <option value="sf:2600">Stockfish 19 (2600 ELO)</option>
+                <option value="sf:2400">Stockfish 19 (2400 ELO)</option>
+                <option value="sf:2000">Stockfish 19 (2000 ELO)</option>
+                <option value="sf:1600">Stockfish 19 (1600 ELO)</option>
+                <option value="sf:1350">Stockfish 19 (1350 ELO)</option>
+              </optgroup>
+              <optgroup label="Your Bots">
+                <option value="bot:6" selected>Engine Bot (2850 ELO)</option>
+                <option value="bot:5">CPU Level 5 (2400 ELO)</option>
+                <option value="bot:4">CPU Level 4 (1900 ELO)</option>
+                <option value="bot:3">CPU Level 3 (1450 ELO)</option>
+                <option value="bot:2">CPU Level 2 (1000 ELO)</option>
+                <option value="bot:1">CPU Level 1 (600 ELO)</option>
+              </optgroup>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn-primary-green" id="startMatchBtn">
+          Play
+        </button>
+      </section>
+
+      <!-- TAB 2: Active Game Moves & Controls -->
+      <section class="panel-body hidden" id="viewGame">
+        <div class="active-bot-strip">
+          <div class="active-bot-avatar" id="activeBotAvatar"></div>
+          <div class="active-bot-meta">
+            <div class="active-bot-title" id="activeBotTitle">CPU Level 3</div>
+            <div class="active-bot-sub" id="activeBotSub">1450 ELO · Intermediate</div>
+          </div>
+          <div class="hint-pill hidden" id="hintPill"></div>
+        </div>
+
+        <div class="rating-banner hidden" id="ratingBanner">
+          <img class="rating-banner-icon" id="ratingBannerIcon" src="" alt="" />
+          <div class="rating-banner-text">
+            <span class="rating-banner-title" id="ratingBannerTitle"></span>
+            <span class="rating-banner-sub" id="ratingBannerSub"></span>
+          </div>
+        </div>
+
+        <div class="moves-container" id="movesContainer">
+          <div class="moves-empty" id="movesEmpty">Make a move to start the game.</div>
+          <div class="moves-table" id="movesTable"></div>
+        </div>
+
+        <div class="nav-controls">
+          <button class="icon-btn" id="btnFirst" title="First Move">⏮</button>
+          <button class="icon-btn" id="btnPrev" title="Previous Move">◀</button>
+          <button class="icon-btn" id="btnNext" title="Next Move">▶</button>
+          <button class="icon-btn" id="btnLast" title="Latest Move">⏭</button>
+          <button class="icon-btn" id="btnFlip" title="Flip Board (F)">⇅</button>
+        </div>
+
+        <div class="action-grid" id="humanActions">
+          <button class="btn-secondary btn-hint" id="btnHint" title="Show Best Move Hint (H)">💡 Hint</button>
+          <button class="btn-secondary btn-review" id="btnOpenReview" title="Run Stockfish 19 Game Review">🔍 Review</button>
+          <button class="btn-secondary" id="btnUndo">↩ Takeback</button>
+          <button class="btn-secondary" id="btnNewGame">↻ Rematch</button>
+          <button class="btn-secondary" id="btnChangeBot">Change Bot</button>
+          <button class="btn-secondary danger" id="btnResign">⚑ Resign</button>
+        </div>
+
+        <div class="action-grid hidden" id="sfActions">
+          <button class="btn-secondary btn-hint" id="btnPauseBattle">⏸ Pause</button>
+          <button class="btn-secondary btn-review" id="btnSfReview">🔍 Review</button>
+          <button class="btn-secondary" id="btnSfRematch">↻ Rematch</button>
+          <button class="btn-secondary" id="btnSfChangeBot">Change Bot</button>
+          <button class="btn-secondary danger span-2" id="btnSfStop">⏹ Stop</button>
+        </div>
+      </section>
+
+      <!-- TAB 3: Chess.com Game Review -->
+      <section class="panel-body hidden" id="viewReview">
+        <div class="review-loading hidden" id="reviewLoading">
+          <div class="review-spinner"></div>
+          <div class="review-loading-title">Analyzing with Stockfish 19...</div>
+          <div class="review-loading-sub" id="reviewLoadingSub">Evaluating every move & accuracy</div>
+        </div>
+
+        <div class="review-empty" id="reviewEmpty">
+          <div class="review-empty-icon">🔍</div>
+          <div class="review-empty-title">Game Review</div>
+          <div class="review-empty-sub">Play some moves first, then run Stockfish 19 Game Review to see Accuracy %, Eval Graph, Brilliant moves, Blunders, and Best Move arrows!</div>
+          <button class="btn-primary-green" id="btnStartReviewEmpty">Run Game Review</button>
+        </div>
+
+        <div class="review-content hidden" id="reviewContent">
+          <!-- Accuracy & Game Rating Cards -->
+          <div class="accuracy-grid">
+            <div class="acc-card white-acc">
+              <div class="acc-side-row">
+                <div class="acc-avatar" id="revWhiteAvatar"></div>
+                <span class="acc-name" id="revWhiteName">White</span>
+              </div>
+              <div class="acc-score" id="revWhiteAcc">--%</div>
+              <div class="acc-elo" id="revWhiteElo">Rating: --</div>
+            </div>
+            <div class="acc-card black-acc">
+              <div class="acc-side-row">
+                <div class="acc-avatar" id="revBlackAvatar"></div>
+                <span class="acc-name" id="revBlackName">Black</span>
+              </div>
+              <div class="acc-score" id="revBlackAcc">--%</div>
+              <div class="acc-elo" id="revBlackElo">Rating: --</div>
+            </div>
+          </div>
+
+          <!-- Interactive Chess.com Evaluation Advantage Graph -->
+          <div class="eval-graph-card">
+            <div class="eval-graph-header">
+              <span>Evaluation Graph</span>
+              <span class="eval-graph-ply" id="revGraphPly">Start</span>
+            </div>
+            <svg class="eval-graph-svg" id="evalGraphSvg" viewBox="0 0 320 76" preserveAspectRatio="none"></svg>
+          </div>
+
+          <!-- Current Reviewed Move Coach Card -->
+          <div class="review-move-card" id="reviewMoveCard">
+            <img class="review-move-icon hidden" id="revMoveIcon" src="" alt="" />
+            <div class="review-move-body">
+              <div class="review-move-title" id="revMoveTitle">Review Ready</div>
+              <div class="review-move-sub" id="revMoveSub">Step through moves or click any point on the graph.</div>
+            </div>
+          </div>
+
+          <!-- Move Classification Breakdown Table -->
+          <div class="review-table-wrap">
+            <div class="review-table" id="reviewBreakdownTable"></div>
+          </div>
+
+          <!-- Review Navigation Controls -->
+          <div class="review-nav-row">
+            <button class="icon-btn" id="revFirst" title="Start">⏮</button>
+            <button class="icon-btn" id="revPrev" title="Previous">◀</button>
+            <button class="btn-primary-green review-next-btn" id="revNext">Next ▶</button>
+            <button class="icon-btn" id="revLast" title="End">⏭</button>
+          </div>
+
+          <div class="review-bottom-row">
+            <button class="btn-secondary" id="revKeyMoment">⚡ Next Key Moment</button>
+            <button class="btn-secondary" id="revBackToGame">← Back to Game</button>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- Drag Ghost Piece -->
+  <div class="drag-ghost hidden" id="dragGhost"></div>
+
+  <!-- Game Over Modal -->
+  <div class="modal-backdrop hidden" id="gameOverModal">
+    <div class="modal-card">
+      <button class="modal-close" id="modalCloseBtn" aria-label="Close">✕</button>
+      <div class="modal-banner" id="modalBanner">
+        <div class="modal-title" id="modalTitle">You Won!</div>
+        <div class="modal-subtitle" id="modalSubtitle">by Checkmate</div>
+      </div>
+      <div class="modal-versus">
+        <div class="versus-player">
+          <div class="versus-avatar" id="modalPlayerAvatar"></div>
+          <div class="versus-name">You</div>
+        </div>
+        <div class="versus-score" id="modalScore">1 - 0</div>
+        <div class="versus-player">
+          <div class="versus-avatar" id="modalBotAvatar"></div>
+          <div class="versus-name" id="modalBotName">CPU Level 3 (1450)</div>
+        </div>
+      </div>
+      <div class="modal-stats" id="modalStats"></div>
+      <div class="modal-actions">
+        <button class="btn-primary-green span-2" id="modalReviewBtn">🔍 Game Review</button>
+        <button class="btn-secondary" id="modalRematchBtn">↻ Rematch</button>
+        <button class="btn-secondary" id="modalNewBotBtn">Change Bot</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
