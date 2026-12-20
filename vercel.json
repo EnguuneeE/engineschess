@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "outputDirectory": "docs",
+  "headers": [
+    {
+      "source": "/assets/stockfish/(.*)\\.wasm",
+      "headers": [
+        { "key": "Content-Type", "value": "application/wasm" }
+      ]
+    }
+  ]
+}
