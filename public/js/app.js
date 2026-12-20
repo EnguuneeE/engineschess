@@ -1,4 +1,5 @@
 import { ChessBoard } from '../src/engine/chess.js';
+import { exportPgn, parsePgn } from '../src/engine/pgn.js';
 import { isBookMove } from '../src/engine/book.js';
 import { ENGINE_LEVELS, getLevelById } from '../src/engine/levels.js';
 import {
@@ -45,6 +46,8 @@ class ChessApp {
     this.requestCounter = 0;
     this.activeThinkReqId = null;
 
+    this.startFen = START_FEN;
+    this.importedMeta = null;
     this.moves = [];
     this.viewPly = 0;
 
@@ -159,6 +162,8 @@ class ChessApp {
       btnNext: document.getElementById('btnNext'),
       btnLast: document.getElementById('btnLast'),
       btnFlip: document.getElementById('btnFlip'),
+      btnOpenPgn: document.getElementById('btnOpenPgn'),
+      btnReviewImportPgn: document.getElementById('btnReviewImportPgn'),
 
       humanActions: document.getElementById('humanActions'),
       btnHint: document.getElementById('btnHint'),
@@ -214,7 +219,26 @@ class ChessApp {
       modalStats: document.getElementById('modalStats'),
       modalReviewBtn: document.getElementById('modalReviewBtn'),
       modalRematchBtn: document.getElementById('modalRematchBtn'),
+      modalPgnBtn: document.getElementById('modalPgnBtn'),
       modalNewBotBtn: document.getElementById('modalNewBotBtn'),
+
+      pgnModal: document.getElementById('pgnModal'),
+      pgnModalCloseBtn: document.getElementById('pgnModalCloseBtn'),
+      pgnTabExport: document.getElementById('pgnTabExport'),
+      pgnTabImport: document.getElementById('pgnTabImport'),
+      pgnExportView: document.getElementById('pgnExportView'),
+      pgnImportView: document.getElementById('pgnImportView'),
+      pgnExportText: document.getElementById('pgnExportText'),
+      fenExportInput: document.getElementById('fenExportInput'),
+      btnCopyFen: document.getElementById('btnCopyFen'),
+      btnCopyPgn: document.getElementById('btnCopyPgn'),
+      btnDownloadPgn: document.getElementById('btnDownloadPgn'),
+      pgnImportText: document.getElementById('pgnImportText'),
+      pgnImportError: document.getElementById('pgnImportError'),
+      btnUploadPgnFile: document.getElementById('btnUploadPgnFile'),
+      pgnFileInput: document.getElementById('pgnFileInput'),
+      btnLoadPgn: document.getElementById('btnLoadPgn'),
+      btnLoadAndReviewPgn: document.getElementById('btnLoadAndReviewPgn'),
     };
   }
 
@@ -246,18 +270,18 @@ class ChessApp {
     await this.browserSf.newGame();
   }
 
-  async _requestStockfishMove({ moves, movetime, elo }) {
+  async _requestStockfishMove({ fen = null, moves, movetime, elo }) {
     if (this.hasLocalBackend) {
       const res = await fetch('./api/stockfish/move', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ moves, movetime, elo: elo || null }),
+        body: JSON.stringify({ fen, moves, movetime, elo: elo || null }),
       });
       const data = await res.json();
       if (!res.ok || !data.bestmove) throw new Error(data.error || 'Stockfish returned no move');
       return data;
     }
-    return this.browserSf.getMove({ moves, movetime, elo: elo || null });
+    return this.browserSf.getMove({ fen, moves, movetime, elo: elo || null });
   }
 
   _runAnalysisWorker(payload) {
@@ -355,6 +379,26 @@ class ChessApp {
     this.el.btnNext.addEventListener('click', () => this._jumpToPly(Math.min(this.moves.length, this.viewPly + 1)));
     this.el.btnLast.addEventListener('click', () => this._jumpToPly(this.moves.length));
     this.el.btnFlip.addEventListener('click', () => this._flipBoard());
+    this.el.btnOpenPgn.addEventListener('click', () => this._openPgnModal('export'));
+    this.el.btnReviewImportPgn.addEventListener('click', () => this._openPgnModal('import'));
+
+    this.el.modalPgnBtn.addEventListener('click', () => {
+      this.el.gameOverModal.classList.add('hidden');
+      this._openPgnModal('export');
+    });
+    this.el.pgnModalCloseBtn.addEventListener('click', () => this._closePgnModal());
+    this.el.pgnModal.addEventListener('click', (e) => {
+      if (e.target === this.el.pgnModal) this._closePgnModal();
+    });
+    this.el.pgnTabExport.addEventListener('click', () => this._switchPgnTab('export'));
+    this.el.pgnTabImport.addEventListener('click', () => this._switchPgnTab('import'));
+    this.el.btnCopyPgn.addEventListener('click', () => this._copyPgn());
+    this.el.btnCopyFen.addEventListener('click', () => this._copyFen());
+    this.el.btnDownloadPgn.addEventListener('click', () => this._downloadPgn());
+    this.el.btnUploadPgnFile.addEventListener('click', () => this.el.pgnFileInput.click());
+    this.el.pgnFileInput.addEventListener('change', (e) => this._handlePgnFileUpload(e));
+    this.el.btnLoadPgn.addEventListener('click', () => this._importPgnFromModal(false));
+    this.el.btnLoadAndReviewPgn.addEventListener('click', () => this._importPgnFromModal(true));
 
     this.el.btnHint.addEventListener('click', () => this._requestHint());
     this.el.btnUndo.addEventListener('click', () => this._takeback());
@@ -381,7 +425,11 @@ class ChessApp {
     window.addEventListener('pointerup', (e) => this._onPointerUp(e));
 
     window.addEventListener('keydown', (e) => {
-      if (e.target.tagName === 'SELECT') return;
+      if (e.key === 'Escape' && !this.el.pgnModal.classList.contains('hidden')) {
+        this._closePgnModal();
+        return;
+      }
+      if (['SELECT', 'INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
       if (e.key === 'ArrowLeft') this._jumpToPly(Math.max(0, this.viewPly - 1));
       else if (e.key === 'ArrowRight') this._jumpToPly(Math.min(this.moves.length, this.viewPly + 1));
       else if (e.key === 'Home') this._jumpToPly(0);
@@ -542,6 +590,8 @@ class ChessApp {
     this.flipped = this.playerColor === BLACK;
 
     this.board = new ChessBoard(START_FEN);
+    this.startFen = START_FEN;
+    this.importedMeta = null;
     this.moves = [];
     this.viewPly = 0;
     this.gameActive = true;
@@ -633,7 +683,7 @@ class ChessApp {
 
   _getDisplayBoard() {
     if (this.viewPly === this.moves.length) return this.board;
-    const fen = this.viewPly === 0 ? START_FEN : this.moves[this.viewPly - 1].fenAfter;
+    const fen = this.viewPly === 0 ? this.startFen : this.moves[this.viewPly - 1].fenAfter;
     return new ChessBoard(fen);
   }
 
@@ -1553,14 +1603,16 @@ class ChessApp {
     const { moveMs, paceMs } = this._computeBotBudget(turnColor, 'apex');
 
     try {
-      const uciMoves = this.moves.map((m) => m.uci);
+      const customStart = this.startFen !== START_FEN;
+      const uciMoves = customStart ? [] : this.moves.map((m) => m.uci);
       const res = await fetch('./api/apex/move', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          fen: customStart ? this.board.toFen() : null,
           uciMoves,
           maxTimeMs: moveMs,
-          useBook: true,
+          useBook: !customStart,
         }),
       });
       const data = await res.json();
@@ -1597,14 +1649,16 @@ class ChessApp {
     const { moveMs, paceMs } = this._computeBotBudget(turnColor, 'apex');
 
     try {
-      const uciMoves = this.moves.map((m) => m.uci);
+      const customStart = this.startFen !== START_FEN;
+      const uciMoves = customStart ? [] : this.moves.map((m) => m.uci);
       const res = await fetch('./api/eb2/move', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          fen: customStart ? this.board.toFen() : null,
           uciMoves,
           maxTimeMs: this.timeBaseSec <= 0 ? 1700 : moveMs,
-          useBook: true,
+          useBook: !customStart,
         }),
       });
       const data = await res.json();
@@ -1657,8 +1711,10 @@ class ChessApp {
     const t0 = Date.now();
 
     try {
-      const uciMoves = this.moves.map((m) => m.uci);
+      const customStart = this.startFen !== START_FEN;
+      const uciMoves = customStart ? [] : this.moves.map((m) => m.uci);
       const data = await this._requestStockfishMove({
+        fen: customStart ? this.board.toFen() : null,
         moves: uciMoves,
         movetime: moveMs,
         elo: elo || null,
@@ -2339,6 +2395,255 @@ class ChessApp {
     setTimeout(() => {
       if (!this.gameActive) this.el.gameOverModal.classList.remove('hidden');
     }, 300);
+  }
+
+  // ===== PGN EXPORT / IMPORT =====
+  _getSidePgnMeta(color) {
+    if (this.importedMeta) {
+      return color === WHITE
+        ? { name: this.importedMeta.whiteName || 'White', elo: this.importedMeta.whiteElo || null }
+        : { name: this.importedMeta.blackName || 'Black', elo: this.importedMeta.blackElo || null };
+    }
+    const isBvB = this.matchMode === 'botvsbot';
+    const isSide1 = color === this.playerColor;
+    const bot1Elo = this.activeBot.isStockfish ? (this.directSfElo || 3600) : this.activeBot.elo;
+    if (isBvB) {
+      if (isSide1) return { name: this.activeBot.name, elo: bot1Elo };
+      const opp = this.opponentSpec;
+      return {
+        name: opp.kind === 'stockfish' ? (this.sfEngineName || 'Stockfish 19') : opp.name,
+        elo: opp.kind === 'stockfish' ? (opp.elo || 3600) : opp.elo,
+      };
+    }
+    return isSide1
+      ? { name: 'You', elo: null }
+      : { name: this.activeBot.name, elo: bot1Elo };
+  }
+
+  _buildCurrentPgn() {
+    const w = this._getSidePgnMeta(WHITE);
+    const b = this._getSidePgnMeta(BLACK);
+    const result = this.gameOverState?.result || '*';
+    let termination = null;
+    if (this.gameOverState?.over) {
+      if (this.gameOverState.winner === 'white') termination = `${w.name} won by ${this.gameOverState.reason}`;
+      else if (this.gameOverState.winner === 'black') termination = `${b.name} won by ${this.gameOverState.reason}`;
+      else termination = `Game drawn by ${this.gameOverState.reason}`;
+    }
+    const timeControl = this.timeBaseSec > 0 ? `${this.timeBaseSec}+${this.timeIncSec}` : '-';
+    const event = this.importedMeta?.event || (this.matchMode === 'botvsbot' ? 'EnginesChess Bot Battle' : 'EnginesChess vs Bot');
+
+    return exportPgn({
+      moves: this.moves,
+      startFen: this.startFen,
+      whiteName: w.name,
+      blackName: b.name,
+      whiteElo: w.elo,
+      blackElo: b.elo,
+      result,
+      termination,
+      timeControl,
+      event,
+    });
+  }
+
+  _openPgnModal(initialTab = 'export') {
+    this._refreshPgnExportFields();
+    this.el.pgnImportError.classList.add('hidden');
+    this.el.pgnImportError.textContent = '';
+    this._switchPgnTab(initialTab);
+    this.el.pgnModal.classList.remove('hidden');
+  }
+
+  _closePgnModal() {
+    this.el.pgnModal.classList.add('hidden');
+  }
+
+  _switchPgnTab(tab) {
+    const isExport = tab === 'export';
+    this.el.pgnTabExport.classList.toggle('active', isExport);
+    this.el.pgnTabImport.classList.toggle('active', !isExport);
+    this.el.pgnExportView.classList.toggle('hidden', !isExport);
+    this.el.pgnImportView.classList.toggle('hidden', isExport);
+    if (isExport) {
+      this._refreshPgnExportFields();
+    } else {
+      setTimeout(() => this.el.pgnImportText.focus(), 20);
+    }
+  }
+
+  _refreshPgnExportFields() {
+    this.el.pgnExportText.value = this._buildCurrentPgn();
+    this.el.fenExportInput.value = this._getDisplayBoard().toFen();
+  }
+
+  async _copyTextWithFeedback(text, btnEl, defaultLabel) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const tmp = document.createElement('textarea');
+      tmp.value = text;
+      document.body.appendChild(tmp);
+      tmp.select();
+      document.execCommand('copy');
+      tmp.remove();
+    }
+    btnEl.textContent = '✓ Copied!';
+    setTimeout(() => {
+      btnEl.textContent = defaultLabel;
+    }, 1400);
+  }
+
+  _copyPgn() {
+    this._copyTextWithFeedback(this.el.pgnExportText.value, this.el.btnCopyPgn, '📋 Copy PGN');
+  }
+
+  _copyFen() {
+    this._copyTextWithFeedback(this.el.fenExportInput.value, this.el.btnCopyFen, 'Copy');
+  }
+
+  _downloadPgn() {
+    const pgn = this._buildCurrentPgn();
+    const w = this._getSidePgnMeta(WHITE).name.replace(/[^a-zA-Z0-9_-]+/g, '_');
+    const b = this._getSidePgnMeta(BLACK).name.replace(/[^a-zA-Z0-9_-]+/g, '_');
+    const stamp = new Date().toISOString().slice(0, 10);
+    const filename = `${w}_vs_${b}_${stamp}.pgn`;
+
+    const blob = new Blob([pgn], { type: 'application/x-chess-pgn;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  _handlePgnFileUpload(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      this.el.pgnImportText.value = String(reader.result || '');
+      this.el.pgnImportError.classList.add('hidden');
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  }
+
+  _importPgnFromModal(openReviewAfter = false) {
+    const raw = this.el.pgnImportText.value;
+    const parsed = parsePgn(raw);
+    if (parsed.error) {
+      this.el.pgnImportError.textContent = parsed.error;
+      this.el.pgnImportError.classList.remove('hidden');
+      return;
+    }
+
+    this._stopClock();
+    this.battleSessionId++;
+    this.botThinking = false;
+    this.activeThinkReqId = null;
+    this._setThinkingIndicators(null);
+
+    this.matchMode = 'human';
+    this.timeBaseSec = 0;
+    this.timeIncSec = 0;
+    this.timeCategory = 'Unlimited';
+    this.startFen = parsed.startFen;
+
+    // Replay moves cleanly on a fresh board so history, repetition, book, and sacrifice flags are exact
+    const replayBoard = new ChessBoard(parsed.startFen);
+    const loadedMoves = [];
+    for (let i = 0; i < parsed.moves.length; i++) {
+      const pm = parsed.moves[i];
+      const boardBefore = replayBoard.clone();
+      const isBook = parsed.startFen === START_FEN ? isBookMove(replayBoard, pm.uci, 12) : false;
+      replayBoard.makeMove(pm.move, true);
+      const isSacrifice = this._isPieceSacrifice(boardBefore, pm.move, replayBoard);
+      loadedMoves.push({
+        move: pm.move,
+        san: pm.san,
+        uci: pm.uci,
+        fenBefore: pm.fenBefore,
+        fenAfter: pm.fenAfter,
+        from: pm.from,
+        to: pm.to,
+        isBook,
+        isSacrifice,
+        rating: isBook ? 'book' : null,
+        bestUci: null,
+        bestSan: null,
+        color: pm.color,
+      });
+    }
+
+    this.board = replayBoard;
+    this.moves = loadedMoves;
+    this.viewPly = this.moves.length;
+    this.playerColor = this.board.turn;
+    this.flipped = this.playerColor === BLACK;
+
+    const status = this.board.getGameStatus();
+    if (status.over) {
+      this.gameActive = false;
+      this.gameOverState = status;
+    } else if (parsed.result && parsed.result !== '*') {
+      this.gameActive = false;
+      const winner = parsed.result === '1-0' ? 'white' : parsed.result === '0-1' ? 'black' : null;
+      this.gameOverState = { over: true, result: parsed.result, winner, reason: parsed.headers.Termination || 'PGN Result' };
+    } else {
+      this.gameActive = true;
+      this.gameOverState = null;
+    }
+
+    this.importedMeta = {
+      whiteName: parsed.headers.White || null,
+      blackName: parsed.headers.Black || null,
+      whiteElo: parsed.headers.WhiteElo || null,
+      blackElo: parsed.headers.BlackElo || null,
+      event: parsed.headers.Event || 'Imported PGN',
+    };
+
+    this.selectedSq = -1;
+    this.legalForSelected = [];
+    this.premoveTargetsForSelected = [];
+    this.premoveQueue = [];
+    this.pendingPromotion = null;
+    this.markedSquares.clear();
+    this.userArrows = [];
+    this.reviewBestArrow = null;
+    this.reviewData = null;
+    this.reviewMoveCount = -1;
+    this.el.reviewEvalWrap.classList.add('hidden');
+    this._clearHint();
+
+    this.el.humanActions.classList.remove('hidden');
+    this.el.sfActions.classList.add('hidden');
+    this.el.activeBotAvatar.innerHTML = AVATAR_SVGS[this.activeBot.avatar];
+    const titleStr = (parsed.headers.White && parsed.headers.Black)
+      ? `${parsed.headers.White} vs ${parsed.headers.Black}`
+      : 'Imported PGN';
+    this.el.activeBotTitle.textContent = titleStr;
+    this.el.activeBotSub.textContent = `${this.moves.length} half-moves · ${this.gameActive ? 'Continue vs ' + this.activeBot.name : (parsed.result || 'Finished')}`;
+
+    this.el.promoOverlay.classList.add('hidden');
+    this.el.gameOverModal.classList.add('hidden');
+    this._closePgnModal();
+
+    this._renderPlayerBanners();
+    this._renderMoveList();
+    this._renderBoard();
+    this._updateClocksUI();
+    this._updateRatingBanner(this.viewPly > 0 ? this.moves[this.viewPly - 1] : null);
+    sound.playGameStart();
+
+    if (openReviewAfter && this.moves.length > 0) {
+      this._openGameReview(true);
+    } else {
+      this._switchTab('game');
+    }
   }
 }
 

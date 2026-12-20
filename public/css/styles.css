@@ -1056,12 +1056,12 @@ html, body {
 /* Navigation Controls */
 .nav-controls {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 6px;
 }
 
 .icon-btn {
-  padding: 8px;
+  padding: 8px 4px;
   border: none;
   border-radius: 6px;
   background: var(--bg-card);
@@ -1071,6 +1071,17 @@ html, body {
   cursor: pointer;
 }
 .icon-btn:hover { background: var(--bg-card-hover); color: #fff; }
+.icon-btn.pgn-nav-btn {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: #cfe8b0;
+  background: rgba(129, 182, 76, 0.16);
+}
+.icon-btn.pgn-nav-btn:hover {
+  background: rgba(129, 182, 76, 0.32);
+  color: #fff;
+}
 
 /* Action Grid */
 .action-grid {
@@ -1412,6 +1423,149 @@ html, body {
   grid-template-columns: 1fr 1fr;
   gap: 10px;
   padding: 0 16px 18px;
+}
+
+/* PGN Export / Import Modal */
+.pgn-empty-btn {
+  width: 100%;
+  margin-top: 2px;
+}
+
+.pgn-modal-card {
+  width: min(92vw, 480px);
+}
+
+.pgn-modal-header {
+  padding: 16px 18px 0;
+  background: var(--bg-deep);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.pgn-modal-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: #fff;
+  margin-bottom: 12px;
+}
+
+.pgn-modal-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.pgn-tab {
+  padding: 9px 10px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: color 0.14s, border-color 0.14s;
+}
+.pgn-tab:hover { color: #fff; }
+.pgn-tab.active {
+  color: #fff;
+  border-bottom-color: var(--accent-green);
+}
+
+.pgn-modal-body {
+  padding: 14px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pgn-field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pgn-field-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+}
+
+.pgn-upload-link {
+  border: none;
+  background: transparent;
+  color: #a8dcfa;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+.pgn-upload-link:hover { color: #fff; text-decoration: underline; }
+
+.pgn-textarea {
+  width: 100%;
+  height: 175px;
+  resize: vertical;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #1a1917;
+  color: #ecebe8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 10px 12px;
+  outline: none;
+}
+.pgn-textarea:focus {
+  border-color: var(--accent-green);
+}
+
+.fen-copy-row {
+  display: flex;
+  gap: 6px;
+}
+
+.fen-input {
+  flex: 1;
+  min-width: 0;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #1a1917;
+  color: var(--text-secondary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  padding: 7px 9px;
+  outline: none;
+}
+
+.fen-copy-btn {
+  padding: 7px 12px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.pgn-import-error {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ff8a8a;
+  background: rgba(202, 52, 49, 0.16);
+  border: 1px solid rgba(202, 52, 49, 0.4);
+  border-radius: 6px;
+  padding: 7px 10px;
+}
+
+.pgn-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.pgn-primary-btn {
+  padding: 10px 12px;
+  font-size: 14px;
 }
 
 ::-webkit-scrollbar { width: 7px; }

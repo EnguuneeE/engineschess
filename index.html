@@ -223,6 +223,7 @@
           <button class="icon-btn" id="btnNext" title="Next Move">▶</button>
           <button class="icon-btn" id="btnLast" title="Latest Move">⏭</button>
           <button class="icon-btn" id="btnFlip" title="Flip Board (F)">⇅</button>
+          <button class="icon-btn pgn-nav-btn" id="btnOpenPgn" title="Export or Import PGN / FEN">PGN</button>
         </div>
 
         <div class="action-grid" id="humanActions">
@@ -254,8 +255,9 @@
         <div class="review-empty" id="reviewEmpty">
           <div class="review-empty-icon">🔍</div>
           <div class="review-empty-title">Game Review</div>
-          <div class="review-empty-sub">Play some moves first, then run Stockfish 19 Game Review to see Accuracy %, Eval Graph, Brilliant moves, Blunders, and Best Move arrows!</div>
+          <div class="review-empty-sub">Play some moves or import a PGN, then run Stockfish 19 Game Review to see Accuracy %, Eval Graph, Brilliant moves, Blunders, and Best Move arrows!</div>
           <button class="btn-primary-green" id="btnStartReviewEmpty">Run Game Review</button>
+          <button class="btn-secondary pgn-empty-btn" id="btnReviewImportPgn">📥 Import PGN to Review</button>
         </div>
 
         <div class="review-content hidden" id="reviewContent">
@@ -345,7 +347,55 @@
       <div class="modal-actions">
         <button class="btn-primary-green span-2" id="modalReviewBtn">🔍 Game Review</button>
         <button class="btn-secondary" id="modalRematchBtn">↻ Rematch</button>
-        <button class="btn-secondary" id="modalNewBotBtn">Change Bot</button>
+        <button class="btn-secondary" id="modalPgnBtn">📋 Share PGN</button>
+        <button class="btn-secondary span-2" id="modalNewBotBtn">Change Bot</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PGN Export / Import Modal -->
+  <div class="modal-backdrop hidden" id="pgnModal">
+    <div class="modal-card pgn-modal-card">
+      <button class="modal-close" id="pgnModalCloseBtn" aria-label="Close">✕</button>
+      <div class="pgn-modal-header">
+        <div class="pgn-modal-title">PGN &amp; FEN</div>
+        <div class="pgn-modal-tabs">
+          <button class="pgn-tab active" id="pgnTabExport" data-pgn-tab="export">Export PGN</button>
+          <button class="pgn-tab" id="pgnTabImport" data-pgn-tab="import">Import PGN</button>
+        </div>
+      </div>
+
+      <!-- Export View -->
+      <div class="pgn-modal-body" id="pgnExportView">
+        <div class="pgn-field-label">Game PGN</div>
+        <textarea class="pgn-textarea" id="pgnExportText" readonly spellcheck="false"></textarea>
+
+        <div class="pgn-field-label">Current Position FEN</div>
+        <div class="fen-copy-row">
+          <input type="text" class="fen-input" id="fenExportInput" readonly spellcheck="false" />
+          <button class="btn-secondary fen-copy-btn" id="btnCopyFen">Copy</button>
+        </div>
+
+        <div class="pgn-actions">
+          <button class="btn-primary-green pgn-primary-btn" id="btnCopyPgn">📋 Copy PGN</button>
+          <button class="btn-secondary" id="btnDownloadPgn">⬇ Download .pgn</button>
+        </div>
+      </div>
+
+      <!-- Import View -->
+      <div class="pgn-modal-body hidden" id="pgnImportView">
+        <div class="pgn-field-row">
+          <span class="pgn-field-label">Paste PGN or FEN</span>
+          <button class="pgn-upload-link" id="btnUploadPgnFile" type="button">📂 Load .pgn file</button>
+          <input type="file" id="pgnFileInput" accept=".pgn,.txt" class="hidden" />
+        </div>
+        <textarea class="pgn-textarea" id="pgnImportText" spellcheck="false" placeholder="Paste a PGN (from Chess.com, Lichess, etc.) or a FEN position..."></textarea>
+        <div class="pgn-import-error hidden" id="pgnImportError"></div>
+
+        <div class="pgn-actions">
+          <button class="btn-primary-green pgn-primary-btn" id="btnLoadPgn">▶ Load Game</button>
+          <button class="btn-secondary btn-review" id="btnLoadAndReviewPgn">🔍 Load &amp; Review</button>
+        </div>
       </div>
     </div>
   </div>

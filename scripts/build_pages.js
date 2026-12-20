@@ -32,6 +32,7 @@ copyRecursive(path.join(ROOT, 'public'), DOCS);
 const browserSrcFiles = [
   'src/engine/constants.js',
   'src/engine/chess.js',
+  'src/engine/pgn.js',
   'src/engine/eval.js',
   'src/engine/book.js',
   'src/engine/levels.js',
