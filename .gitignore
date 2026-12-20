@@ -1,5 +1,5 @@
-# Local native binaries & build artifacts
-stockfish/
+# Local native binaries & build artifacts (root /stockfish/ only — keep public/assets/stockfish/ WASM!)
+/stockfish/
 stockfish-*.zip
 node_modules/
 match_vs_stockfish.pgn

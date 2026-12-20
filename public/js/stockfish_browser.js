@@ -34,6 +34,10 @@ export class BrowserStockfish {
           clearTimeout(timer);
           resolve(line);
         },
+        reject: (err) => {
+          clearTimeout(timer);
+          reject(err);
+        },
       };
       this.waiters.push(entry);
     });
@@ -45,6 +49,15 @@ export class BrowserStockfish {
     this.worker = new Worker(workerUrl);
     this.waiters = [];
     this.lastElo = undefined;
+
+    this.worker.onerror = (err) => {
+      const msg = err?.message || 'Stockfish WASM worker failed to load';
+      for (const w of this.waiters.splice(0)) {
+        if (w.reject) w.reject(new Error(msg));
+      }
+      this.worker = null;
+      this.ready = false;
+    };
 
     this.worker.onmessage = (e) => {
       const line = typeof e.data === 'string' ? e.data : String(e.data || '');
