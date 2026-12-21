@@ -342,9 +342,14 @@ html, body {
   content: '';
   position: absolute;
   inset: 0;
-  background: rgba(235, 64, 52, 0.56);
+  background: rgba(235, 64, 52, 0.58);
   pointer-events: none;
   animation: fadeHighlight 0.14s ease-out;
+}
+
+.piece.premove-piece {
+  opacity: 0.82;
+  filter: drop-shadow(0 2px 6px rgba(235, 64, 52, 0.55));
 }
 
 .premove-dot {
@@ -352,7 +357,16 @@ html, body {
   width: 28%;
   height: 28%;
   border-radius: 50%;
-  background: rgba(235, 64, 52, 0.42);
+  background: rgba(235, 64, 52, 0.45);
+  z-index: 4;
+  pointer-events: none;
+}
+
+.premove-ring {
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  border: 6px solid rgba(235, 64, 52, 0.52);
   z-index: 4;
   pointer-events: none;
 }

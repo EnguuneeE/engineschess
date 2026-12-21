@@ -56,6 +56,7 @@ class ChessApp {
     this.legalForSelected = [];
     this.premoveTargetsForSelected = [];
     this.premoveQueue = []; // [{ from, to, promo }]
+    this.premoveExecTimer = null;
     this.pendingPromotion = null;
     this.dragState = null;
 
@@ -894,10 +895,16 @@ class ChessApp {
       if (!legalTargets.has(to)) legalTargets.set(to, m);
     }
     const premoveTargetsSet = new Set(this.premoveTargetsForSelected);
+    const showPremoves = this.viewPly === this.moves.length && this.premoveQueue.length > 0;
+    const renderPieces = showPremoves ? this._getPremoveVirtualPieces() : displayBoard.board;
     const queuedPremoveSquares = new Set();
-    for (const pm of this.premoveQueue) {
-      queuedPremoveSquares.add(pm.from);
-      queuedPremoveSquares.add(pm.to);
+    const premoveDestSquares = new Set();
+    if (showPremoves) {
+      for (const pm of this.premoveQueue) {
+        queuedPremoveSquares.add(pm.from);
+        queuedPremoveSquares.add(pm.to);
+        premoveDestSquares.add(pm.to);
+      }
     }
 
     const frag = document.createDocumentFragment();
@@ -942,11 +949,14 @@ class ChessApp {
           sqEl.appendChild(fileSpan);
         }
 
-        const piece = displayBoard.board[sq];
+        const piece = renderPieces[sq];
         if (piece !== EMPTY) {
           const pieceEl = document.createElement('div');
           pieceEl.className = 'piece';
-          if (this.dragState && this.dragState.fromSq === sq) {
+          if (showPremoves && premoveDestSquares.has(sq)) {
+            pieceEl.classList.add('premove-piece');
+          }
+          if (this.dragState && this.dragState.fromSq === sq && this.dragState.dragging) {
             pieceEl.classList.add('dragging-source');
           }
           pieceEl.innerHTML = PIECE_SVGS[piece];
@@ -969,7 +979,7 @@ class ChessApp {
           sqEl.appendChild(indicator);
         } else if (premoveTargetsSet.has(sq)) {
           const indicator = document.createElement('div');
-          indicator.className = 'premove-dot';
+          indicator.className = renderPieces[sq] !== EMPTY ? 'premove-ring' : 'premove-dot';
           sqEl.appendChild(indicator);
         }
 
@@ -1065,7 +1075,7 @@ class ChessApp {
     );
   }
 
-  // Virtual piece positions after applying queued premoves (for chaining multiple premoves!)
+  // Virtual piece positions after applying queued premoves (for chaining multiple premoves & visual preview!)
   _getPremoveVirtualPieces() {
     const arr = new Uint8Array(this.board.board);
     for (const pm of this.premoveQueue) {
@@ -1073,9 +1083,33 @@ class ChessApp {
       if (p !== EMPTY && (p & 8) === this.playerColor) {
         arr[pm.from] = EMPTY;
         arr[pm.to] = pm.promo ? (this.playerColor | pm.promo) : p;
+        // Also move the castling rook visually if king premoves castling
+        if ((p & 7) === KING) {
+          if (this.playerColor === WHITE && pm.from === 0x74) {
+            if (pm.to === 0x76 && arr[0x77] === (WHITE | ROOK)) { arr[0x77] = EMPTY; arr[0x75] = WHITE | ROOK; }
+            else if (pm.to === 0x72 && arr[0x70] === (WHITE | ROOK)) { arr[0x70] = EMPTY; arr[0x73] = WHITE | ROOK; }
+          } else if (this.playerColor === BLACK && pm.from === 0x04) {
+            if (pm.to === 0x06 && arr[0x07] === (BLACK | ROOK)) { arr[0x07] = EMPTY; arr[0x05] = BLACK | ROOK; }
+            else if (pm.to === 0x02 && arr[0x00] === (BLACK | ROOK)) { arr[0x00] = EMPTY; arr[0x03] = BLACK | ROOK; }
+          }
+        }
       }
     }
     return arr;
+  }
+
+  // Normalize king-onto-rook castling premoves (e.g. e1->h1 becomes e1->g1)
+  _normalizePremoveDest(from, to, piece) {
+    if ((piece & 7) === KING) {
+      if (this.playerColor === WHITE && from === 0x74) {
+        if (to === 0x77 && (this.board.castling & CASTLE_WK)) return 0x76;
+        if (to === 0x70 && (this.board.castling & CASTLE_WQ)) return 0x72;
+      } else if (this.playerColor === BLACK && from === 0x04) {
+        if (to === 0x07 && (this.board.castling & CASTLE_BK)) return 0x06;
+        if (to === 0x00 && (this.board.castling & CASTLE_BQ)) return 0x02;
+      }
+    }
+    return to;
   }
 
   // Generate all Chess.com-valid premove destination squares for piece at `sq`
@@ -1112,13 +1146,13 @@ class ChessApp {
         const t = sq + d;
         if (!(t & 0x88)) targets.push(t);
       }
-      // Castling premoves if rights remain
+      // Castling premoves (both 2-square king move and king-onto-rook!)
       if (this.playerColor === WHITE && sq === 0x74) {
-        if (this.board.castling & CASTLE_WK) targets.push(0x76);
-        if (this.board.castling & CASTLE_WQ) targets.push(0x72);
+        if (this.board.castling & CASTLE_WK) { targets.push(0x76, 0x77); }
+        if (this.board.castling & CASTLE_WQ) { targets.push(0x72, 0x70); }
       } else if (this.playerColor === BLACK && sq === 0x04) {
-        if (this.board.castling & CASTLE_BK) targets.push(0x06);
-        if (this.board.castling & CASTLE_BQ) targets.push(0x02);
+        if (this.board.castling & CASTLE_BK) { targets.push(0x06, 0x07); }
+        if (this.board.castling & CASTLE_BQ) { targets.push(0x02, 0x00); }
       }
     } else {
       const deltas = type === BISHOP
@@ -1138,9 +1172,12 @@ class ChessApp {
     return targets;
   }
 
-  _queuePremove(from, to) {
+  _queuePremove(from, rawTo) {
     const vBoard = this._getPremoveVirtualPieces();
     const piece = vBoard[from];
+    if (piece === EMPTY || (piece & 8) !== this.playerColor) return;
+    const to = this._normalizePremoveDest(from, rawTo, piece);
+    if (to === from) return;
     const type = piece & 7;
     const toRank = to >> 4;
     const isPromo = type === PAWN && (toRank === 0 || toRank === 7);
@@ -1153,6 +1190,10 @@ class ChessApp {
   }
 
   _clearPremoves(playCancelSound = false) {
+    if (this.premoveExecTimer) {
+      clearTimeout(this.premoveExecTimer);
+      this.premoveExecTimer = null;
+    }
     const had = this.premoveQueue.length > 0;
     this.premoveQueue = [];
     this.premoveTargetsForSelected = [];
@@ -1166,35 +1207,51 @@ class ChessApp {
   }
 
   _tryExecuteQueuedPremove() {
+    if (this.premoveExecTimer) {
+      clearTimeout(this.premoveExecTimer);
+      this.premoveExecTimer = null;
+    }
     if (
       this.premoveQueue.length === 0 ||
       !this.gameActive ||
-      this.matchMode !== 'human' ||
+      (this.matchMode !== 'human' && this.matchMode !== 'multiplayer') ||
       this.board.turn !== this.playerColor
     ) {
       return;
     }
 
-    const pm = this.premoveQueue.shift();
-    const legal = this.board.generateLegalMoves();
-    let match = legal.find((m) => moveFrom(m) === pm.from && moveTo(m) === pm.to && (!pm.promo || movePromo(m) === pm.promo));
-    if (!match) {
-      match = legal.find((m) => moveFrom(m) === pm.from && moveTo(m) === pm.to);
-    }
+    const session = this.battleSessionId;
+    // Brief 15ms tick so opponent's move paints cleanly first, then snap premove instantly (Chess.com feel!)
+    this.premoveExecTimer = setTimeout(() => {
+      this.premoveExecTimer = null;
+      if (
+        session !== this.battleSessionId ||
+        this.premoveQueue.length === 0 ||
+        !this.gameActive ||
+        (this.matchMode !== 'human' && this.matchMode !== 'multiplayer') ||
+        this.board.turn !== this.playerColor ||
+        this.viewPly !== this.moves.length
+      ) {
+        return;
+      }
 
-    if (match) {
-      // Execute premove nearly instantaneously (Chess.com feel!)
-      setTimeout(() => {
-        if (!this.gameActive || this.board.turn !== this.playerColor) return;
+      const pm = this.premoveQueue.shift();
+      const legal = this.board.generateLegalMoves();
+      let match = legal.find((m) => moveFrom(m) === pm.from && moveTo(m) === pm.to && (!pm.promo || movePromo(m) === pm.promo));
+      if (!match) {
+        match = legal.find((m) => moveFrom(m) === pm.from && moveTo(m) === pm.to);
+      }
+
+      if (match) {
         this._executeMove(match, true, true);
-      }, 25);
-    } else {
-      // Premove became illegal (king in check, piece captured, blocked) -> clear queue
-      this.premoveQueue = [];
-      this.premoveTargetsForSelected = [];
-      sound.playPremoveCancel();
-      this._renderBoard();
-    }
+      } else {
+        // Premove became illegal (king in check, piece captured, blocked) -> clear remaining queue
+        this.premoveQueue = [];
+        this.premoveTargetsForSelected = [];
+        sound.playPremoveCancel();
+        this._renderBoard();
+      }
+    }, 15);
   }
 
   _onBoardPointerDown(e) {
@@ -1204,7 +1261,7 @@ class ChessApp {
 
     if (e.button === 2) {
       // Chess.com behavior: right-clicking cancels queued premoves immediately!
-      if (this.premoveQueue.length > 0) {
+      if (this.premoveQueue.length > 0 || this.premoveExecTimer) {
         this._clearPremoves(true);
         return;
       }
@@ -1224,8 +1281,14 @@ class ChessApp {
       return;
     }
 
-    // PREMOVE MODE (opponent's turn in You vs Bot)
+    // PREMOVE MODE (opponent's turn in You vs Bot or Online Multiplayer)
     if (this._canPlayerPremove()) {
+      if (this.selectedSq !== -1 && sq === this.selectedSq) {
+        this.selectedSq = -1;
+        this.premoveTargetsForSelected = [];
+        this._renderBoard();
+        return;
+      }
       if (this.selectedSq !== -1 && this.premoveTargetsForSelected.includes(sq)) {
         this._queuePremove(this.selectedSq, sq);
         return;
@@ -1241,7 +1304,7 @@ class ChessApp {
       } else {
         this.selectedSq = -1;
         this.premoveTargetsForSelected = [];
-        // Clicking an empty non-target square also clears queued premoves cleanly
+        // Clicking an empty non-target square cancels queued premoves cleanly
         if (this.premoveQueue.length > 0) this._clearPremoves(true);
         else this._renderBoard();
       }
@@ -1251,6 +1314,12 @@ class ChessApp {
     if (!this._canPlayerInteract()) return;
 
     if (this.selectedSq !== -1) {
+      if (sq === this.selectedSq) {
+        this.selectedSq = -1;
+        this.legalForSelected = [];
+        this._renderBoard();
+        return;
+      }
       const matching = this.legalForSelected.filter((m) => moveTo(m) === sq);
       if (matching.length > 0) {
         this._attemptPlayerMove(matching);
@@ -1308,26 +1377,33 @@ class ChessApp {
     }
 
     if (!this.dragState) return;
-    const { fromSq, dragging, isPremove } = this.dragState;
+    const { fromSq, dragging, isPremove, piece } = this.dragState;
     this.dragState = null;
     this.el.dragGhost.classList.add('hidden');
 
     if (dragging) {
       const dropSq = this._squareFromPoint(e.clientX, e.clientY);
       if (dropSq !== -1 && dropSq !== fromSq) {
-        if (isPremove && this._canPlayerPremove()) {
-          if (this.premoveTargetsForSelected.includes(dropSq)) {
+        if (this._canPlayerPremove()) {
+          // Recompute valid premove targets freshly in case board re-rendered mid-drag
+          const validTargets = this._generatePremoveTargets(fromSq);
+          if (validTargets.includes(dropSq)) {
             this._queuePremove(fromSq, dropSq);
             return;
           }
         } else if (this._canPlayerInteract()) {
-          // Also handle case where bot finished moving while player was mid-drag!
-          const legal = this.board.generateLegalMoves().filter((m) => moveFrom(m) === fromSq && moveTo(m) === dropSq);
+          // Also handles opponent moving while player was mid-drag on a premove!
+          const normDest = this._normalizePremoveDest(fromSq, dropSq, piece);
+          const legal = this.board.generateLegalMoves().filter((m) => moveFrom(m) === fromSq && moveTo(m) === normDest);
           if (legal.length > 0) {
             this._attemptPlayerMove(legal, true);
             return;
           }
         }
+      }
+      if (isPremove) {
+        this.selectedSq = -1;
+        this.premoveTargetsForSelected = [];
       }
       this._renderBoard();
     }
