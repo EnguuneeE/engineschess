@@ -39,6 +39,11 @@ export const AVATAR_SVGS = {
     <circle cx="32" cy="24" r="10" fill="#81b64c"/>
     <path d="M16 52c2.5-9.5 8.5-14 16-14s13.5 4.5 16 14" fill="#81b64c"/>
   </svg>`,
+  friend: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+    <rect width="64" height="64" rx="10" fill="#242320"/>
+    <circle cx="32" cy="24" r="10" fill="#5ba4cf"/>
+    <path d="M16 52c2.5-9.5 8.5-14 16-14s13.5 4.5 16 14" fill="#5ba4cf"/>
+  </svg>`,
 };
 
 export const BOARD_THEMES = [

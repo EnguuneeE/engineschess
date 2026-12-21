@@ -75,7 +75,10 @@
     <aside class="side-panel">
       <div class="panel-tabs">
         <button class="panel-tab active" id="tabBots" data-tab="bots">
-          Play Bots <span class="tab-badge">8</span>
+          Bots <span class="tab-badge">8</span>
+        </button>
+        <button class="panel-tab" id="tabFriend" data-tab="friend">
+          Friend <span class="mp-tab-dot hidden" id="mpTabDot"></span>
         </button>
         <button class="panel-tab" id="tabGame" data-tab="game">
           Game <span class="tab-badge" id="moveCountBadge">0</span>
@@ -192,6 +195,102 @@
         </button>
       </section>
 
+      <!-- TAB 2: Online Multiplayer (Play a Friend via Invite Link) -->
+      <section class="panel-body hidden" id="viewFriend">
+        <div class="mp-header-card">
+          <div class="mp-header-icon">🔗</div>
+          <div>
+            <div class="mp-header-title">Play a Friend Online</div>
+            <div class="mp-header-sub">Create a private invite link and send it to a friend — play live from any browser or phone.</div>
+          </div>
+        </div>
+
+        <div class="mp-lobby" id="mpLobbyView">
+          <div class="mp-field">
+            <label class="setup-label" for="mpPlayerName">Your Name</label>
+            <input type="text" id="mpPlayerName" class="mp-text-input" maxlength="20" placeholder="Your name (e.g. Magnus)" />
+          </div>
+
+          <div class="setup-row">
+            <span class="setup-label">I Play As</span>
+            <div class="color-picker" id="mpColorPicker">
+              <button class="color-opt active" data-color="white" type="button">
+                <span class="swatch white-swatch"></span> White
+              </button>
+              <button class="color-opt" data-color="random" type="button">
+                <span class="swatch random-swatch"></span> Random
+              </button>
+              <button class="color-opt" data-color="black" type="button">
+                <span class="swatch black-swatch"></span> Black
+              </button>
+            </div>
+          </div>
+
+          <div class="setup-row">
+            <span class="setup-label">Time Control</span>
+            <select id="mpTimeSelect" class="chess-select">
+              <option value="0" selected>∞ Unlimited</option>
+              <optgroup label="⚡ UltraBullet">
+                <option value="15+0">⚡ 15 sec (UltraBullet)</option>
+                <option value="30+0">⚡ 30 sec (UltraBullet)</option>
+              </optgroup>
+              <optgroup label="🚀 Bullet">
+                <option value="60+0">🚀 1 min (Bullet)</option>
+                <option value="60+1">🚀 1 | 1 (Bullet)</option>
+                <option value="120+1">🚀 2 | 1 (Bullet)</option>
+              </optgroup>
+              <optgroup label="🔥 Blitz">
+                <option value="180+0">🔥 3 min (Blitz)</option>
+                <option value="180+2">🔥 3 | 2 (Blitz)</option>
+                <option value="300+0">🔥 5 min (Blitz)</option>
+                <option value="300+3">🔥 5 | 3 (Blitz)</option>
+              </optgroup>
+              <optgroup label="⏱ Rapid">
+                <option value="600+0">⏱ 10 min (Rapid)</option>
+                <option value="600+5">⏱ 10 | 5 (Rapid)</option>
+                <option value="900+10">⏱ 15 | 10 (Rapid)</option>
+                <option value="1800+0">⏱ 30 min (Rapid)</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <button class="btn-primary-green" id="btnCreateRoom" type="button">
+            🔗 Create Invite Link
+          </button>
+
+          <div class="mp-divider"><span>or join with a link / code</span></div>
+
+          <div class="mp-join-row">
+            <input type="text" id="mpJoinInput" class="mp-text-input" placeholder="Paste invite link or EC-XXXXXX" />
+            <button class="btn-secondary mp-join-btn" id="btnJoinRoom" type="button">Join</button>
+          </div>
+
+          <div class="pgn-import-error hidden" id="mpErrorBanner"></div>
+        </div>
+
+        <div class="mp-waiting hidden" id="mpWaitingView">
+          <div class="mp-wait-card">
+            <div class="mp-wait-top">
+              <span class="mp-pulse-dot" id="mpPulseDot"></span>
+              <span class="mp-wait-status" id="mpWaitStatus">Waiting for friend to join...</span>
+            </div>
+            <div class="mp-code-row">
+              <span class="mp-code-label">Room Code</span>
+              <span class="mp-code-pill" id="mpRoomCodePill">EC-XXXXXX</span>
+            </div>
+            <div class="mp-link-wrap">
+              <input type="text" id="mpInviteLinkInput" class="fen-input" readonly spellcheck="false" />
+            </div>
+            <button class="btn-primary-green pgn-primary-btn" id="btnCopyInviteLink" type="button">
+              📋 Copy Invite Link
+            </button>
+            <div class="mp-wait-hint" id="mpWaitHint">Send this link to your friend. The game starts automatically the instant they open it!</div>
+          </div>
+
+          <button class="btn-secondary danger" id="btnCancelRoom" type="button">✕ Cancel Room</button>
+        </div>
+      </section>
+
       <!-- TAB 2: Active Game Moves & Controls -->
       <section class="panel-body hidden" id="viewGame">
         <div class="active-bot-strip">
@@ -208,6 +307,14 @@
           <div class="rating-banner-text">
             <span class="rating-banner-title" id="ratingBannerTitle"></span>
             <span class="rating-banner-sub" id="ratingBannerSub"></span>
+          </div>
+        </div>
+
+        <div class="mp-offer-banner hidden" id="mpOfferBanner">
+          <span class="mp-offer-text" id="mpOfferText">Friend offered a draw</span>
+          <div class="mp-offer-btns">
+            <button class="mp-offer-btn accept" id="btnAcceptOffer" type="button">✓ Accept</button>
+            <button class="mp-offer-btn decline" id="btnDeclineOffer" type="button">✕</button>
           </div>
         </div>
 
@@ -240,6 +347,16 @@
           <button class="btn-secondary" id="btnSfRematch">↻ Rematch</button>
           <button class="btn-secondary" id="btnSfChangeBot">Change Bot</button>
           <button class="btn-secondary danger span-2" id="btnSfStop">⏹ Stop</button>
+        </div>
+
+        <div class="action-grid hidden" id="mpActions">
+          <button class="btn-secondary" id="btnMpDraw">½ Offer Draw</button>
+          <button class="btn-secondary" id="btnMpTakeback">↩ Takeback</button>
+          <button class="btn-secondary btn-review" id="btnMpReview">🔍 Review</button>
+          <button class="btn-secondary danger" id="btnMpResign">⚑ Resign</button>
+          <button class="btn-secondary btn-hint hidden" id="btnMpRematch">↻ Rematch</button>
+          <button class="btn-secondary" id="btnMpCopyLink">🔗 Invite Link</button>
+          <button class="btn-secondary" id="btnMpLeave">🚪 Leave</button>
         </div>
       </section>
 

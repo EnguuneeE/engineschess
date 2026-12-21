@@ -1568,6 +1568,205 @@ html, body {
   font-size: 14px;
 }
 
+/* Online Multiplayer (Play a Friend) */
+.mp-tab-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-green);
+  box-shadow: 0 0 8px rgba(129, 182, 76, 0.85);
+}
+
+.mp-header-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 13px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, rgba(91, 164, 207, 0.16), rgba(129, 182, 76, 0.12));
+  border: 1px solid rgba(91, 164, 207, 0.3);
+}
+.mp-header-icon {
+  font-size: 24px;
+  flex-shrink: 0;
+}
+.mp-header-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff;
+}
+.mp-header-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+  margin-top: 2px;
+}
+
+.mp-lobby,
+.mp-waiting {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mp-text-input {
+  width: 100%;
+  background: var(--bg-deep);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  padding: 9px 11px;
+  font-size: 13px;
+  font-weight: 600;
+  outline: none;
+}
+.mp-text-input:focus {
+  border-color: var(--accent-green);
+}
+
+.mp-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin: 4px 0;
+}
+.mp-divider::before,
+.mp-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border-subtle);
+}
+
+.mp-join-row {
+  display: flex;
+  gap: 8px;
+}
+.mp-join-btn {
+  padding: 9px 16px;
+  white-space: nowrap;
+}
+
+.mp-wait-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 15px;
+  border-radius: 9px;
+  background: var(--bg-deep);
+  border: 1px solid rgba(129, 182, 76, 0.35);
+}
+
+.mp-wait-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.mp-pulse-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent-green);
+  flex-shrink: 0;
+  animation: mpPulse 1.3s ease-in-out infinite;
+}
+@keyframes mpPulse {
+  0%, 100% { transform: scale(1); opacity: 1; box-shadow: 0 0 0 0 rgba(129, 182, 76, 0.7); }
+  50% { transform: scale(1.12); opacity: 0.85; box-shadow: 0 0 0 7px rgba(129, 182, 76, 0); }
+}
+
+.mp-wait-status {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.mp-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.mp-code-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.mp-code-pill {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #cfe8b0;
+  background: rgba(129, 182, 76, 0.18);
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(129, 182, 76, 0.4);
+}
+
+.mp-link-wrap {
+  display: flex;
+}
+
+.mp-wait-hint {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* Incoming Draw / Takeback / Rematch Banner */
+.mp-offer-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 7px;
+  background: rgba(91, 164, 207, 0.18);
+  border: 1px solid rgba(91, 164, 207, 0.45);
+  border-left: 4px solid #5ba4cf;
+}
+.mp-offer-text {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #fff;
+}
+.mp-offer-btns {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.mp-offer-btn {
+  border: none;
+  border-radius: 5px;
+  padding: 5px 9px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.mp-offer-btn.accept {
+  background: var(--accent-green);
+  color: #fff;
+}
+.mp-offer-btn.accept:hover { background: var(--accent-green-hover); }
+.mp-offer-btn.decline {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+.mp-offer-btn.decline:hover { background: var(--danger); }
+
 ::-webkit-scrollbar { width: 7px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 99px; }
